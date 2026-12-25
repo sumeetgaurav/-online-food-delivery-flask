@@ -1,14 +1,25 @@
 import ipaddress
 import json
+import logging
 import os
 import re
+import urllib.error
 import urllib.request
 import uuid
 from datetime import datetime
 
 from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
-from data.menu import DELIVERY_FEE, GST_RATE, PLATFORM_FEE, RESTAURANTS, all_items_by_id, get_restaurant
+from data.menu import (
+    DELIVERY_FEE,
+    GST_RATE,
+    PLATFORM_FEE,
+    RESTAURANTS,
+    all_items_by_id,
+    get_restaurant,
+)
+
+logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 
@@ -68,8 +79,8 @@ def lookup_geo(ip):
                 "country_code": country_code,
                 "calling_code": calling_code,
             }
-    except Exception:
-        pass
+    except (urllib.error.URLError, OSError, ValueError, json.JSONDecodeError):
+        logger.debug("geo lookup failed for %s", ip, exc_info=True)
     return UNKNOWN_GEO
 
 
@@ -268,5 +279,5 @@ def healthz():
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5000))
+    port = int(os.environ.get("PORT", "5000"))
     app.run(host="0.0.0.0", port=port, debug=os.environ.get("FLASK_DEBUG", "0") == "1")
