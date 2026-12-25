@@ -5,11 +5,15 @@ on:
     push:
        branches: [ "master" ]
 
-jobs:  
+jobs:
+      Secret-Scanning:
+          uses: ./.github/workflows/secret_scan.yml
+
       Code-Linter-and-Test:
+          needs: Secret-Scanning
           uses: ./.github/workflows/lint_test.yml
-     
+
       Docker-Build-and-Push:
-          secrets: inherit 
+          secrets: inherit
           needs: Code-Linter-and-Test
           uses: ./.github/workflows/docker.yml
