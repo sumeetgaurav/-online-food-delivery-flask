@@ -13,7 +13,12 @@ jobs:
           needs: Secret-Scanning
           uses: ./.github/workflows/lint_test.yml
 
-      Docker-Build-and-Push:
+      Sonar-Scan:
           secrets: inherit
           needs: Code-Linter-and-Test
+          uses: ./.github/workflows/sonar_scan.yml
+
+      Docker-Build-and-Push:
+          secrets: inherit
+          needs: Sonar-Scan
           uses: ./.github/workflows/docker.yml
