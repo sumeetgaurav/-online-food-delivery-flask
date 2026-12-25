@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Your Cart &mdash; SG{% endblock %}
+{% block content %}
+<div class="page-band">
+<div class="page-band-inner cart-page">
+  <h1>Your Cart</h1>
+
+  {% if summary.lines %}
+  <div class="cart-items">
+    {% for line in summary.lines %}
+    <div class="cart-item" data-item-id="{{ line.id }}">
+      <div class="cart-item-info">
+        <span class="veg-dot {{ 'veg' if line.veg else 'nonveg' }}"></span>
+        <div>
+          <h3>{{ line.emoji }} {{ line.name }}</h3>
+          <p class="muted">{{ line.restaurant_name }} &bull; ₹{{ line.price }} each</p>
+        </div>
+      </div>
+      <div class="qty-control" data-qty-for="{{ line.id }}">
+        <button class="qty-btn decrease" data-item-id="{{ line.id }}">&minus;</button>
+        <span class="qty-value">{{ line.qty }}</span>
+        <button class="qty-btn increase" data-item-id="{{ line.id }}">+</button>
+      </div>
+      <div class="cart-item-total">₹{{ line.line_total }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="bill-summary">
+    <h2>Bill Details</h2>
+    <div class="bill-row"><span>Item Total</span><span>₹{{ summary.item_total }}</span></div>
+    <div class="bill-row"><span>Delivery Fee</span><span>₹{{ summary.delivery_fee }}</span></div>
+    <div class="bill-row"><span>Platform Fee</span><span>₹{{ summary.platform_fee }}</span></div>
+    <div class="bill-row"><span>GST</span><span>₹{{ summary.gst }}</span></div>
+    <div class="bill-row bill-total"><span>To Pay</span><span>₹{{ summary.grand_total }}</span></div>
+  </div>
+
+  <a class="btn btn-primary btn-block" href="{{ url_for('checkout') }}">Proceed to Checkout</a>
+  {% else %}
+  <div class="empty-state">
+    <p>Your cart is empty.</p>
+    <a class="btn btn-primary" href="{{ url_for('index') }}">Browse restaurants</a>
+  </div>
+  {% endif %}
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>document.body.dataset.page = "cart";</script>
+{% endblock %}

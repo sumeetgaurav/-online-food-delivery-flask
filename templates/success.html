@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Order Confirmed &mdash; SG{% endblock %}
+{% block content %}
+<section class="success-hero" style="background-image: url('{{ url_for('static', filename='img/hero-burger.jpg') }}')">
+  <div class="success-hero-inner">
+    <div class="success-badge">
+      <svg viewBox="0 0 52 52" class="checkmark">
+        <circle class="checkmark-circle" cx="26" cy="26" r="25" fill="none"/>
+        <path class="checkmark-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+      </svg>
+    </div>
+    <h1>Thank you for ordering!</h1>
+    <p class="success-sub">Your food is being prepared and will be delivered soon.</p>
+  </div>
+</section>
+
+<div class="page-band">
+<div class="page-band-inner success-page">
+  <div class="order-card">
+    <div class="bill-row"><span>Order ID</span><span>{{ order.order_id }}</span></div>
+    <div class="bill-row"><span>Placed At</span><span>{{ order.placed_at }}</span></div>
+    <div class="bill-row"><span>Ordered By</span><span>{{ order.full_name }}</span></div>
+    <div class="bill-row"><span>Phone</span><span>{{ order.phone }}</span></div>
+    <div class="bill-row"><span>Deliver To</span><span>{{ order.address }}</span></div>
+    <div class="bill-row"><span>Payment Method</span><span>{{ order.payment_method|upper }}</span></div>
+    <div class="bill-row bill-total"><span>Amount Paid</span><span>₹{{ order.summary.grand_total }}</span></div>
+  </div>
+
+  <a class="btn btn-primary" href="{{ url_for('index') }}">Order more food</a>
+</div>
+</div>
+{% endblock %}

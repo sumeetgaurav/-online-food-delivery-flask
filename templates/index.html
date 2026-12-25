@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}SG &mdash; Order food online{% endblock %}
+{% block content %}
+<section class="hero" style="background-image: url('{{ url_for('static', filename='img/hero-burger.jpg') }}')">
+  <video class="hero-video active" autoplay muted loop playsinline preload="auto" poster="{{ url_for('static', filename='img/hero-burger.jpg') }}">
+    <source src="{{ url_for('static', filename='video/pizza.mp4') }}" type="video/mp4">
+  </video>
+  <video class="hero-video" autoplay muted loop playsinline preload="auto">
+    <source src="{{ url_for('static', filename='video/noodles.mp4') }}" type="video/mp4">
+  </video>
+  <video class="hero-video" autoplay muted loop playsinline preload="auto">
+    <source src="{{ url_for('static', filename='video/cake.mp4') }}" type="video/mp4">
+  </video>
+  <video class="hero-video" autoplay muted loop playsinline preload="auto">
+    <source src="{{ url_for('static', filename='video/tandoori.mp4') }}" type="video/mp4">
+  </video>
+  <div class="hero-inner">
+    <p class="hero-eyebrow">📍 {{ client_location if client_location not in ['Local network', 'Unknown location', none] else 'Delivering near you' }}</p>
+    <h1>Discover the best food &amp; drinks</h1>
+    <p class="hero-sub">Hot meals, happy prices &mdash; delivered fast, served hot.</p>
+    <form class="hero-search" action="{{ url_for('index') }}" method="get">
+      <span class="hero-search-icon">🔍</span>
+      <input type="text" name="q" placeholder="Search restaurants, cuisines or dishes..." value="{{ query|default('') }}">
+      <button type="submit">Find Food</button>
+    </form>
+  </div>
+</section>
+
+<div class="page-band">
+  <div class="page-band-inner">
+    <div class="cta-tiles">
+      <a class="cta-tile cta-order" href="#restaurants">
+        <div class="cta-tile-text">
+          <h3>Order Online</h3>
+          <p>Stay home and order to your doorstep</p>
+        </div>
+        <span class="cta-tile-emoji">🛵</span>
+      </a>
+      <a class="cta-tile cta-dineout" href="#restaurants">
+        <div class="cta-tile-text">
+          <h3>Dine In</h3>
+          <p>Discover top-rated restaurants near you</p>
+        </div>
+        <span class="cta-tile-emoji">🍽️</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="page-band">
+  <div class="page-band-inner">
+    <h2 class="section-title">What's on your mind?</h2>
+    <div class="chip-row">
+      <a class="chip {{ 'active' if not query }}" href="{{ url_for('index') }}#restaurants">🍱 All</a>
+      <a class="chip {{ 'active' if query == 'indian' }}" href="{{ url_for('index', q='Indian') }}#restaurants">🍛 Indian</a>
+      <a class="chip {{ 'active' if query == 'pizza' }}" href="{{ url_for('index', q='Pizza') }}#restaurants">🍕 Pizza</a>
+      <a class="chip {{ 'active' if query == 'chinese' }}" href="{{ url_for('index', q='Chinese') }}#restaurants">🥡 Chinese</a>
+      <a class="chip {{ 'active' if query == 'fast food' }}" href="{{ url_for('index', q='Fast Food') }}#restaurants">🍔 Fast Food</a>
+      <a class="chip {{ 'active' if query == 'japanese' }}" href="{{ url_for('index', q='Japanese') }}#restaurants">🍣 Japanese</a>
+      <a class="chip {{ 'active' if query == 'biryani' }}" href="{{ url_for('index', q='Biryani') }}#restaurants">🍚 Biryani</a>
+      <a class="chip {{ 'active' if query == 'burger' }}" href="{{ url_for('index', q='Burger') }}#restaurants">🍔 Burgers</a>
+      <a class="chip {{ 'active' if query == 'desserts' }}" href="{{ url_for('index', q='Desserts') }}#restaurants">🍰 Desserts</a>
+      <a class="chip {{ 'active' if query == 'south indian' }}" href="{{ url_for('index', q='South Indian') }}#restaurants">🥞 South Indian</a>
+      <a class="chip {{ 'active' if query == 'rolls' }}" href="{{ url_for('index', q='Rolls') }}#restaurants">🌯 Rolls</a>
+      <a class="chip {{ 'active' if query == 'momos' }}" href="{{ url_for('index', q='Momos') }}#restaurants">🥟 Momos</a>
+      <a class="chip {{ 'active' if query == 'beverages' }}" href="{{ url_for('index', q='Beverages') }}#restaurants">🥤 Beverages</a>
+      <a class="chip {{ 'active' if query == 'healthy food' }}" href="{{ url_for('index', q='Healthy Food') }}#restaurants">🥗 Healthy Food</a>
+    </div>
+  </div>
+</div>
+
+<div class="page-band alt" id="restaurants">
+  <div class="page-band-inner">
+    <h2 class="section-title">
+      {% if query %}Results for "{{ query }}"{% else %}Restaurants near you{% endif %}
+    </h2>
+
+    {% if restaurants %}
+    <div class="restaurant-grid">
+      {% for r in restaurants %}
+      <a class="restaurant-card" href="{{ url_for('restaurant_detail', restaurant_id=r.id) }}" style="--accent: {{ r.color }}">
+        <div class="restaurant-card-media">
+          <img src="{{ url_for('static', filename='img/' ~ r.image) }}" alt="{{ r.name }}" loading="lazy">
+          <span class="media-badge rating-badge">⭐ {{ r.rating }}</span>
+        </div>
+        <div class="restaurant-card-body">
+          <h3>{{ r.name }}</h3>
+          <p class="muted">{{ r.cuisine }}</p>
+          <div class="restaurant-meta">
+            <span>⏱ {{ r.time }}</span>
+            <span class="dot">&bull;</span>
+            <span>{{ r.cost }}</span>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-state">No restaurants match "{{ query }}". Try a different search.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

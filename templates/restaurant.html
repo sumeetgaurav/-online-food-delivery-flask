@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ restaurant.name }} &mdash; SG{% endblock %}
+{% block content %}
+<section class="restaurant-header" style="--accent: {{ restaurant.color }}; background-image: url('{{ url_for('static', filename='img/' ~ restaurant.image) }}')">
+  <div class="restaurant-header-inner">
+    <div class="restaurant-header-emoji">{{ restaurant.emoji }}</div>
+    <div>
+      <h1>{{ restaurant.name }}</h1>
+      <p class="muted">{{ restaurant.cuisine }}</p>
+      <div class="restaurant-meta">
+        <span class="rating">⭐ {{ restaurant.rating }}</span>
+        <span class="dot">&bull;</span>
+        <span>{{ restaurant.time }}</span>
+        <span class="dot">&bull;</span>
+        <span>{{ restaurant.cost }}</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="page-band">
+  <div class="page-band-inner">
+    <h2 class="section-title">Menu</h2>
+    {% for item in restaurant.menu %}
+    <div class="menu-item" data-item-id="{{ item.id }}">
+      <div class="menu-item-info">
+        <span class="veg-dot {{ 'veg' if item.veg else 'nonveg' }}" title="{{ 'Veg' if item.veg else 'Non-Veg' }}"></span>
+        <h3>{{ item.emoji }} {{ item.name }}</h3>
+        <p class="muted">{{ item.desc }}</p>
+        <p class="price">₹{{ item.price }}</p>
+      </div>
+      <div class="menu-item-action">
+        <div class="qty-control" data-qty-for="{{ item.id }}">
+          <button class="qty-btn decrease" data-item-id="{{ item.id }}">&minus;</button>
+          <span class="qty-value">{{ cart.get(item.id, 0) }}</span>
+          <button class="qty-btn increase" data-item-id="{{ item.id }}">+</button>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="floating-cart-bar" id="floating-cart-bar" hidden>
+  <span id="floating-cart-text">0 items</span>
+  <a href="{{ url_for('cart_view') }}">View Cart &rarr;</a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>document.body.dataset.page = "restaurant";</script>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Checkout &mdash; SG{% endblock %}
+{% block content %}
+<div class="page-band">
+<div class="page-band-inner checkout-page">
+  <h1>Checkout</h1>
+
+  <form method="post" class="checkout-form" novalidate>
+    <div class="checkout-card">
+      <h2>Contact Details</h2>
+
+      <label class="field-label" for="full_name">Full Name</label>
+      <input
+        type="text" id="full_name" name="full_name" class="text-input {{ 'has-error' if errors.full_name }}"
+        value="{{ form_values.full_name }}" placeholder="e.g. Sumeet Gaurav" maxlength="80" required
+      >
+      <p class="field-error" id="err-full_name" {{ 'hidden' if not errors.full_name }}>Please enter your full name.</p>
+
+      <label class="field-label" for="phone_number">Phone Number</label>
+      <div class="phone-field">
+        <input
+          type="text" id="phone_code" name="phone_code" aria-label="Country calling code"
+          class="phone-code {{ 'has-error' if errors.phone_code }}"
+          value="{{ form_values.phone_code }}" maxlength="5" required
+        >
+        <input
+          type="tel" id="phone_number" name="phone_number" aria-label="Phone number"
+          class="phone-number {{ 'has-error' if errors.phone_number }}"
+          value="{{ form_values.phone_number }}" placeholder="98765 43210" maxlength="20" required
+        >
+      </div>
+      <p class="field-hint">
+        Country code detected from your location{% if client_location %} ({{ client_location }}){% endif %} &mdash; edit it if it's wrong.
+      </p>
+      <p class="field-error" id="err-phone_code" {{ 'hidden' if not errors.phone_code }}>Enter a valid country code, e.g. +91.</p>
+      <p class="field-error" id="err-phone_number" {{ 'hidden' if not errors.phone_number }}>Enter a valid phone number.</p>
+    </div>
+
+    <div class="checkout-card">
+      <h2>Delivery Address</h2>
+      <textarea
+        id="address" name="address" rows="3" placeholder="Enter your delivery address" required
+        class="{{ 'has-error' if errors.address }}"
+      >{{ form_values.address }}</textarea>
+      <p class="field-error" id="err-address" {{ 'hidden' if not errors.address }}>Please enter a delivery address.</p>
+    </div>
+
+    <div class="checkout-card">
+      <h2>Payment Method</h2>
+      <label class="payment-option">
+        <input type="radio" name="payment_method" value="upi" {{ 'checked' if form_values.payment_method == 'upi' }}>
+        <span>📱 UPI</span>
+      </label>
+      <label class="payment-option">
+        <input type="radio" name="payment_method" value="card" {{ 'checked' if form_values.payment_method == 'card' }}>
+        <span>💳 Credit / Debit Card</span>
+      </label>
+      <label class="payment-option">
+        <input type="radio" name="payment_method" value="cod" {{ 'checked' if form_values.payment_method == 'cod' }}>
+        <span>💵 Cash on Delivery</span>
+      </label>
+    </div>
+
+    <div class="checkout-card bill-summary">
+      <h2>Bill Details</h2>
+      <div class="bill-row"><span>Item Total</span><span>₹{{ summary.item_total }}</span></div>
+      <div class="bill-row"><span>Delivery Fee</span><span>₹{{ summary.delivery_fee }}</span></div>
+      <div class="bill-row"><span>Platform Fee</span><span>₹{{ summary.platform_fee }}</span></div>
+      <div class="bill-row"><span>GST</span><span>₹{{ summary.gst }}</span></div>
+      <div class="bill-row bill-total"><span>To Pay</span><span>₹{{ summary.grand_total }}</span></div>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block">Pay ₹{{ summary.grand_total }}</button>
+  </form>
+</div>
+</div>
+{% endblock %}
