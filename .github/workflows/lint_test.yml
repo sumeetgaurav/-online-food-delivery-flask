@@ -1,0 +1,34 @@
+# Goal: Lint Python code with Ruff (PEP 8) and run tests with pytest
+# across multiple Python versions.
+name: Lint and Test
+
+on:
+    workflow_call:
+
+jobs:
+  CI-Code-Linter-and-Test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.12', '3.13', '3.14']
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt ruff
+
+      - name: Run code linting
+        run: ruff check .
+
+      - name: Run tests
+        env:
+          SECRET_KEY: test-secret-key
+        run: python -m pytest
