@@ -9,8 +9,14 @@ jobs:
       Secret-Scanning:
           uses: ./.github/workflows/secret_scan.yml
 
-      Code-Linter-and-Test:
+      Trivy-FS-Scan:
           needs: Secret-Scanning
+          uses: ./.github/workflows/trivy_scan.yml
+          with:
+            scan-type: fs
+
+      Code-Linter-and-Test:
+          needs: Trivy-FS-Scan
           uses: ./.github/workflows/lint_test.yml
 
       Sonar-Scan:
@@ -22,3 +28,10 @@ jobs:
           secrets: inherit
           needs: Sonar-Scan
           uses: ./.github/workflows/docker.yml
+
+      Trivy-Image-Scan:
+          needs: Docker-Build-and-Push
+          uses: ./.github/workflows/trivy_scan.yml
+          with:
+            scan-type: image
+            image-ref: ${{ vars.DOCKER_USERNAME }}/online-food-delivery-frontend:latest
