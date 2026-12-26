@@ -10,8 +10,8 @@ env:
   CONTAINER_NAME: online-food-delivery-frontend
 
 jobs:
-  CI-Docker-Build-and-Push:
-    name: Build-Trivy Image Scan-Pushing to DockerHub-Deploy to DockerHub
+  CI-Docker-Build-scan-and-Push:
+    name: Build-Trivy Image Scan-DockerPush-Deploy to DockerHub
 
     runs-on: ubuntu-latest
 
