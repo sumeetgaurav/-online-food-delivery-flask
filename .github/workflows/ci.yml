@@ -1,3 +1,6 @@
+# Goal: Orchestrate the full CI/CD pipeline.
+# Flow: Secret-Scanning → Trivy-FS-Scan (filesystem) → Lint/Test → Sonar-Scan
+#       → Docker-Build-and-Push (build → Trivy image scan → push → deploy)
 
 name: CICD
 
