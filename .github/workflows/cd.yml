@@ -1,0 +1,37 @@
+# Goal: Deploy the latest pushed Docker image to the EC2 instance over SSH.
+
+name: Deploy to EC2
+
+on:
+  workflow_call:
+
+env:
+  IMAGE: ${{ vars.DOCKER_USERNAME }}/online-food-delivery-frontend:latest
+  CONTAINER_NAME: online-food-delivery-frontend
+
+jobs:
+  Deploy-to-EC2:
+    name: SSH-Deploy-to-EC2
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy container on EC2
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            set -e
+            echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u ${{ vars.DOCKER_USERNAME }} --password-stdin
+            docker pull ${{ env.IMAGE }}
+            docker stop ${{ env.CONTAINER_NAME }} || true
+            docker rm ${{ env.CONTAINER_NAME }} || true
+            docker run -d \
+              --name ${{ env.CONTAINER_NAME }} \
+              --restart unless-stopped \
+              -p 5000:5000 \
+              -e SECRET_KEY="${{ secrets.APP_SECRET_KEY }}" \
+              ${{ env.IMAGE }}
+            docker image prune -af --filter "until=48h"

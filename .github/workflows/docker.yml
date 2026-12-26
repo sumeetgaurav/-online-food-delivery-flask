@@ -1,17 +1,15 @@
 # Goal: Build and Push Docker image to DockerHub
 
-name: Docker Build & Push
+name: Build-Trivy Image Scan-DockerPush to DockerHub
 
 on:
   workflow_call:
 
 env:
   IMAGE: ${{ vars.DOCKER_USERNAME }}/online-food-delivery-frontend:latest
-  CONTAINER_NAME: online-food-delivery-frontend
 
 jobs:
-  CI-Docker-Build-scan-and-Push:
-    name: Build-Trivy Image Scan-DockerPush-Deploy to DockerHub
+  CI-Docker-Build-TrivyScan-and-Push:
 
     runs-on: ubuntu-latest
 
@@ -46,15 +44,3 @@ jobs:
 
       - name: Push
         run: docker push ${{ env.IMAGE }}
-
-      - name: Deploy container
-        run: |
-          docker stop ${{ env.CONTAINER_NAME }} || true
-          docker rm ${{ env.CONTAINER_NAME }} || true
-          docker run -d \
-            --name ${{ env.CONTAINER_NAME }} \
-            --restart unless-stopped \
-            -p 5000:5000 \
-            -e SECRET_KEY="${{ secrets.APP_SECRET_KEY }}" \
-            ${{ env.IMAGE }}
-          docker image prune -af --filter "until=48h"
