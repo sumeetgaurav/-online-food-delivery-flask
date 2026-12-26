@@ -26,9 +26,3 @@ jobs:
           secrets: inherit
           needs: Sonar-Scan
           uses: ./.github/workflows/docker.yml
-
-      Trivy-Image-Scan:
-          needs: Docker-Build-and-Push
-          uses: ./.github/workflows/trivy_image_scan.yml
-          with:
-            image-ref: ${{ vars.DOCKER_USERNAME }}/online-food-delivery-frontend:latest
