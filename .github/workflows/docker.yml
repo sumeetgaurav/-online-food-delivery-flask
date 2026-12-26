@@ -11,6 +11,7 @@ env:
 
 jobs:
   CI-Docker-Build-and-Push:
+    name: Build-Trivy Image Scan-Pushing to DockerHub-Deploy to DockerHub
 
     runs-on: ubuntu-latest
 
