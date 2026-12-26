@@ -11,9 +11,7 @@ jobs:
 
       Trivy-FS-Scan:
           needs: Secret-Scanning
-          uses: ./.github/workflows/trivy_scan.yml
-          with:
-            scan-type: fs
+          uses: ./.github/workflows/trivy_fs_scan.yml
 
       Code-Linter-and-Test:
           needs: Trivy-FS-Scan
@@ -31,7 +29,6 @@ jobs:
 
       Trivy-Image-Scan:
           needs: Docker-Build-and-Push
-          uses: ./.github/workflows/trivy_scan.yml
+          uses: ./.github/workflows/trivy_image_scan.yml
           with:
-            scan-type: image
             image-ref: ${{ vars.DOCKER_USERNAME }}/online-food-delivery-frontend:latest
