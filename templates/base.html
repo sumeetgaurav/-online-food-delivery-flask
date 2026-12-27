@@ -20,11 +20,11 @@
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/logo.svg') }}">
 </head>
 <body>
+  {% block popup %}{% endblock %}
+
   <div class="info-bar">
     <div class="info-bar-inner">
       <span>👋 Welcome, <strong>{{ user_display_name }}</strong></span>
-      <span class="info-sep">&bull;</span>
-      <span title="IP: {{ client_ip }}">📍 {{ client_location }}</span>
       <span id="live-clock" class="info-clock" aria-live="off"></span>
     </div>
   </div>

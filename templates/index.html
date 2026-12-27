@@ -1,5 +1,16 @@
 {% extends "base.html" %}
 {% block title %}SG &mdash; Order food online{% endblock %}
+{% block popup %}
+<div class="ny-modal-overlay" id="ny-modal-overlay" hidden>
+  <div class="ny-modal" role="dialog" aria-modal="true" aria-labelledby="ny-modal-title">
+    <button class="ny-modal-close" id="ny-modal-close" aria-label="Close">✕</button>
+    <p class="ny-modal-emoji">🎉🎆🥳</p>
+    <h2 id="ny-modal-title">Happy New Year 2027!</h2>
+    <p>Wishing you a delicious year ahead &mdash; from everyone here, thank you for ordering with us. Here's to great food and good times! 🎊</p>
+    <button class="ny-modal-cta" id="ny-modal-cta">Let's Eat 🍽️</button>
+  </div>
+</div>
+{% endblock %}
 {% block content %}
 <section class="hero" style="background-image: url('{{ url_for('static', filename='img/hero-burger.jpg') }}')">
   <video class="hero-video active" autoplay muted loop playsinline preload="auto" poster="{{ url_for('static', filename='img/hero-burger.jpg') }}">
@@ -15,7 +26,7 @@
     <source src="{{ url_for('static', filename='video/tandoori.mp4') }}" type="video/mp4">
   </video>
   <div class="hero-inner">
-    <p class="hero-eyebrow">📍 {{ client_location if client_location not in ['Local network', 'Unknown location', none] else 'Delivering near you' }}</p>
+    <p class="hero-eyebrow">📍 Delivering near you</p>
     <h1>Discover the best food &amp; drinks</h1>
     <p class="hero-sub">Hot meals, happy prices &mdash; delivered fast, served hot.</p>
     <form class="hero-search" action="{{ url_for('index') }}" method="get">
@@ -25,6 +36,23 @@
     </form>
   </div>
 </section>
+
+<div class="marquee-band">
+  <div class="marquee-track">
+    <span class="marquee-item">🚀 Coming Soon: Korean BBQ House</span>
+    <span class="marquee-item">🍜 Coming Soon: Ramen Street</span>
+    <span class="marquee-item">🥗 Coming Soon: Healthy Bowls Co.</span>
+    <span class="marquee-item">🍩 Coming Soon: Donut Dreams</span>
+    <span class="marquee-item">🌮 Coming Soon: Taco Fiesta Express</span>
+    <span class="marquee-item">☕ Coming Soon: Brew &amp; Bake Cafe</span>
+    <span class="marquee-item" aria-hidden="true">🚀 Coming Soon: Korean BBQ House</span>
+    <span class="marquee-item" aria-hidden="true">🍜 Coming Soon: Ramen Street</span>
+    <span class="marquee-item" aria-hidden="true">🥗 Coming Soon: Healthy Bowls Co.</span>
+    <span class="marquee-item" aria-hidden="true">🍩 Coming Soon: Donut Dreams</span>
+    <span class="marquee-item" aria-hidden="true">🌮 Coming Soon: Taco Fiesta Express</span>
+    <span class="marquee-item" aria-hidden="true">☕ Coming Soon: Brew &amp; Bake Cafe</span>
+  </div>
+</div>
 
 <div class="page-band">
   <div class="page-band-inner">

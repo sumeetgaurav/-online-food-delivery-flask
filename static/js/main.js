@@ -16,6 +16,16 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  const nyOverlay = document.getElementById("ny-modal-overlay");
+  if (nyOverlay) {
+    const closeModal = () => {
+      nyOverlay.hidden = true;
+    };
+    nyOverlay.hidden = false;
+    document.getElementById("ny-modal-close")?.addEventListener("click", closeModal);
+    document.getElementById("ny-modal-cta")?.addEventListener("click", closeModal);
+  }
+
   const checkoutValidators = {
     full_name: (v) => v.trim().length > 0 && v.trim().length <= 80,
     phone_code: (v) => /^\+\d{1,4}$/.test(v.trim()),

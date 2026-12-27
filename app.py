@@ -1,10 +1,6 @@
-import ipaddress
-import json
 import logging
 import os
 import re
-import urllib.error
-import urllib.request
 import uuid
 from datetime import datetime
 
@@ -34,54 +30,6 @@ app.secret_key = _secret_key
 USER_DISPLAY_NAME = os.environ.get("USER_DISPLAY_NAME", "Sumeet Gaurav")
 
 ITEMS_BY_ID = all_items_by_id()
-
-
-def get_client_ip():
-    forwarded = request.headers.get("X-Forwarded-For", "")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.remote_addr or "0.0.0.0"
-
-
-# Fallback map (ISO 3166-1 alpha-2 -> calling code) used only if the geolocation
-# response omits country_calling_code.
-COUNTRY_CALLING_CODES = {
-    "IN": "+91", "US": "+1", "CA": "+1", "GB": "+44", "AU": "+61", "DE": "+49",
-    "FR": "+33", "IT": "+39", "ES": "+34", "BR": "+55", "JP": "+81", "CN": "+86",
-    "SG": "+65", "AE": "+971", "PK": "+92", "BD": "+880", "NP": "+977", "LK": "+94",
-    "NG": "+234", "ZA": "+27", "MX": "+52", "RU": "+7", "KR": "+82", "NL": "+31",
-    "SE": "+46", "CH": "+41", "IE": "+353", "NZ": "+64", "SA": "+966", "ID": "+62",
-    "PH": "+63", "TH": "+66", "VN": "+84", "MY": "+60",
-}
-
-UNKNOWN_GEO = {"location": "Unknown location", "country_code": None, "calling_code": None}
-
-
-def lookup_geo(ip):
-    """Best-effort "where is this request coming from" — never blocks the page on failure."""
-    try:
-        ip_obj = ipaddress.ip_address(ip)
-        if ip_obj.is_private or ip_obj.is_loopback:
-            return {"location": "Local network", "country_code": None, "calling_code": None}
-    except ValueError:
-        return UNKNOWN_GEO
-
-    try:
-        url = f"https://ipapi.co/{ip}/json/"
-        with urllib.request.urlopen(url, timeout=1.5) as resp:
-            data = json.loads(resp.read().decode())
-        if not data.get("error"):
-            parts = [p for p in (data.get("city"), data.get("region"), data.get("country_name")) if p]
-            country_code = data.get("country_code")
-            calling_code = data.get("country_calling_code") or COUNTRY_CALLING_CODES.get(country_code)
-            return {
-                "location": ", ".join(parts) if parts else "Unknown location",
-                "country_code": country_code,
-                "calling_code": calling_code,
-            }
-    except (urllib.error.URLError, OSError, ValueError, json.JSONDecodeError):
-        logger.debug("geo lookup failed for %s", ip, exc_info=True)
-    return UNKNOWN_GEO
 
 
 def get_cart():
@@ -117,19 +65,9 @@ def bill_summary(cart):
 
 @app.context_processor
 def inject_globals():
-    if "client_geo" not in session:
-        ip = get_client_ip()
-        session["client_ip"] = ip
-        session["client_geo"] = lookup_geo(ip)
-        session.modified = True
-
-    client_geo = session.get("client_geo") or UNKNOWN_GEO
     return {
         "cart_count": sum(get_cart().values()),
         "user_display_name": USER_DISPLAY_NAME,
-        "client_ip": session.get("client_ip"),
-        "client_location": client_geo.get("location"),
-        "client_calling_code": client_geo.get("calling_code"),
     }
 
 
@@ -254,10 +192,9 @@ def checkout():
         session.modified = True
         return redirect(url_for("order_success"))
 
-    client_geo = session.get("client_geo") or UNKNOWN_GEO
     form_values = {
         "full_name": "",
-        "phone_code": client_geo.get("calling_code") or "+91",
+        "phone_code": "+91",
         "phone_number": "",
         "address": "Flat 302, Palm Residency, MG Road",
         "payment_method": "upi",
