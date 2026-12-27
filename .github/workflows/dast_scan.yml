@@ -1,0 +1,35 @@
+# Goal: Run a DAST scan (OWASP ZAP baseline) against the app that was just
+# deployed to EC2, so the scan targets the real, running instance rather
+# than a clean container on the CI runner.
+
+name: DAST Scan
+
+on:
+  workflow_call:
+
+jobs:
+  DAST-Scan-on-EC2:
+    name: SSH-Run-ZAP-Baseline-on-EC2
+
+    runs-on: self-hosted
+
+    steps:
+      - name: Wait for app health, then run ZAP baseline scan on EC2
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            set -e
+            for i in $(seq 1 30); do
+              if curl -sf http://localhost:5000/healthz; then
+                echo "App is healthy"
+                break
+              fi
+              sleep 2
+            done
+            docker run --rm --network host \
+              owasp/zap2docker-stable zap-baseline.py \
+              -t http://localhost:5000 \
+              -I

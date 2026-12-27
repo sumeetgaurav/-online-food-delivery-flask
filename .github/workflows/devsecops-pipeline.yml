@@ -2,6 +2,7 @@
 # Flow: Secret-Scanning → Trivy-FS-Scan (filesystem) → Lint/Test → Sonar-Scan
 #       → Docker-Build-and-Push (build → Trivy image scan → push)
 #       → Deploy-to-EC2 (SSH into EC2 and run the new image)
+#       → DAST-Scan (OWASP ZAP baseline scan against the live EC2 app)
 
 name: CICD
 
@@ -35,3 +36,8 @@ jobs:
           secrets: inherit
           needs: Docker-Build-and-Push
           uses: ./.github/workflows/cd.yml
+
+      DAST-Scan:
+          secrets: inherit
+          needs: Deploy-to-EC2
+          uses: ./.github/workflows/dast_scan.yml
