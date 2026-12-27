@@ -344,7 +344,7 @@ The container's actual entrypoint. Runs it through `sh -c` so `$PORT` gets shell
 
 If someone just wants to pull the image this pipeline pushes to Docker Hub and run it on their own EC2 box, from a blank instance:
 
-**1. Launch the instance and open ports** — Ubuntu 22.04+/24.04 or Amazon Linux 2023, and in its Security Group allow inbound TCP `22` (SSH) and `5000` (the app).
+**1. Launch the instance and open ports** — Ubuntu 22.04+/24.04 or Amazon Linux 2023, and in its Security Group allow inbound TCP `22` (SSH, restrict the source to your own IP rather than `0.0.0.0/0`) and `5000` (the app, open to `0.0.0.0/0` so it's reachable from outside the instance).
 
 **2. SSH into the instance:**
 ```bash
@@ -426,14 +426,14 @@ docker image prune -af --filter "until=48h"   # reclaim space from old/unused im
 
 Each stage below is its own reusable workflow (`workflow_call`), chained together by `devsecops-pipeline.yml` with `needs:` so every stage is a hard gate — a failure stops the pipeline before anything insecure moves forward.
 
-| Order | Stage | Tool | Significance |
-|---|---|---|---|
-| 1 | **Secret Scanning** | Gitleaks | Scans the full git history for committed secrets (API keys, tokens, credentials). Runs **first** — there's no point scanning code or building an image if a leaked credential is already sitting in the repo; this catches it before anything else even runs. |
-| 2 | **Trivy Filesystem Scan** | Trivy (`scan-type: fs`) | Scans the repository/dependency manifests for known CVEs *before* a build is attempted. Fails on fixable CRITICAL/HIGH findings. Cheap, early check that avoids wasting build time on code with known-vulnerable dependencies. |
-| 3 | **Lint + Test** | Ruff + pytest, matrix across Python 3.12/3.13/3.14 | Enforces code style/correctness (Ruff = PEP 8 and common bug patterns) and functional correctness (pytest exercises the actual Flask routes). The version matrix guards against code that accidentally depends on one interpreter's quirks. |
-| 4 | **SonarCloud Scan** | SonarQube/SonarCloud scanner | Deeper static analysis than a linter: bugs, code smells, maintainability issues, and security hotspots across the whole codebase, tracked over time on SonarCloud's dashboard. |
-| 5 | **Docker Build + Trivy Image Scan + Push** | Buildx + Trivy (`scan-type: image`) | Builds the real artifact, then scans the **built image** itself — this catches vulnerabilities introduced by the base OS image or installed packages, which a source-only scan (stage 2) can't see. The image is only pushed to Docker Hub *after* it passes — the registry never holds a scanned-and-failed image. |
-| 6 | **Deploy to EC2** | `appleboy/ssh-action` | Pulls the now-scanned, now-published image onto the EC2 host and swaps it in for the running container. This is the only stage that touches the production host. |
-| 7 | **DAST Scan** | OWASP ZAP baseline | Everything before this is static (source or image). This stage attacks the **actually running** application like an outside client would — missing security headers, reflected issues, server misconfigurations — things that only show up once the app is live and serving HTTP. It runs last on purpose: it needs a live target. |
+| Order | Stage | Tool | Shift | Significance |
+|---|---|---|---|---|
+| 1 | **Secret Scanning** | Gitleaks | Shift Left | Scans the full git history for committed secrets (API keys, tokens, credentials). Runs **first** — there's no point scanning code or building an image if a leaked credential is already sitting in the repo; this catches it before anything else even runs. |
+| 2 | **Trivy Filesystem Scan** | Trivy (`scan-type: fs`) | Shift Left | Scans the repository/dependency manifests for known CVEs *before* a build is attempted. Fails on fixable CRITICAL/HIGH findings. Cheap, early check that avoids wasting build time on code with known-vulnerable dependencies. |
+| 3 | **Lint + Test** | Ruff + pytest, matrix across Python 3.12/3.13/3.14 | Shift Left | Enforces code style/correctness (Ruff = PEP 8 and common bug patterns) and functional correctness (pytest exercises the actual Flask routes). The version matrix guards against code that accidentally depends on one interpreter's quirks. |
+| 4 | **SonarCloud Scan** | SonarQube/SonarCloud scanner | Shift Left | Deeper static analysis than a linter: bugs, code smells, maintainability issues, and security hotspots across the whole codebase, tracked over time on SonarCloud's dashboard. |
+| 5 | **Docker Build + Trivy Image Scan + Push** | Buildx + Trivy (`scan-type: image`) | Shift Left | Builds the real artifact, then scans the **built image** itself — this catches vulnerabilities introduced by the base OS image or installed packages, which a source-only scan (stage 2) can't see. The image is only pushed to Docker Hub *after* it passes — the registry never holds a scanned-and-failed image. |
+| 6 | **Deploy to EC2** | `appleboy/ssh-action` | — | Pulls the now-scanned, now-published image onto the EC2 host and swaps it in for the running container. This is the only stage that touches the production host. |
+| 7 | **DAST Scan** | OWASP ZAP baseline | **Shift Right** | Everything before this is static (source or image). This stage attacks the **actually running** application like an outside client would — missing security headers, reflected issues, server misconfigurations — things that only show up once the app is live and serving HTTP. It runs last on purpose: it needs a live target, which is what makes it a **shift-right** check rather than a shift-left one. |
 
-The overall shape is classic **shift-left + verify-in-production** DevSecOps: catch what you can before a build exists (secrets, known CVEs, code quality), catch what only exists once a build exists (image CVEs), then verify what only shows up once the thing is actually running (DAST) — instead of relying on any single check.
+The overall shape is classic **shift-left + shift-right** DevSecOps: catch what you can before a build exists (secrets, known CVEs, code quality) — shift-left — catch what only exists once a build exists (image CVEs), then verify what only shows up once the thing is actually running (DAST) — shift-right — instead of relying on any single check.
