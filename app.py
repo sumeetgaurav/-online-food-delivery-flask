@@ -5,7 +5,7 @@ import os
 import re
 import uuid
 from datetime import datetime
-from functools import lru_cache
+from functools import cache
 
 from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
@@ -74,7 +74,7 @@ def set_security_headers(response):
 ITEMS_BY_ID = all_items_by_id()
 
 
-@lru_cache(maxsize=None)
+@cache
 def sri_hash(static_relpath):
     file_path = os.path.join(app.static_folder, static_relpath)
     with open(file_path, "rb") as f:
