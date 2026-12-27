@@ -237,6 +237,8 @@ Each layer, and what it's doing:
 | `gitleaks/gitleaks-action` | `secret_scan.yml` | Secret scanning. |
 | `SonarSource/sonarqube-scan-action` | `sonar_scan.yml` | SonarCloud SAST scan. |
 | `appleboy/ssh-action` | `cd.yml`, `dast_scan.yml` | SSH into the EC2 host and run deploy/scan scripts. |
+| `appleboy/scp-action` | `dast_scan.yml` | Copies the ZAP report files back from EC2 onto the runner. |
+| `actions/upload-artifact` | `dast_scan.yml` | Attaches the ZAP report to the workflow run as a downloadable artifact. |
 | `ghcr.io/zaproxy/zaproxy` (container, not an Action) | `dast_scan.yml` | Runs the OWASP ZAP baseline scan itself. |
 
 ---
@@ -260,7 +262,7 @@ There are two ways this app reaches a server; the pipeline uses the first.
    - SSHes into the EC2 host (via `appleboy/ssh-action`, using `EC2_HOST`/`EC2_USERNAME`/`EC2_SSH_KEY`).
    - On that host: logs into Docker Hub, `docker pull`s the new image, stops and removes the old `online-food-delivery-frontend` container (ignoring errors if it doesn't exist yet), then `docker run -d` a new one — named, restart-policy set, port 5000 published, `SECRET_KEY` passed in from `APP_SECRET_KEY`.
    - Prunes images older than 48h so the EC2 disk doesn't fill up over repeated deploys.
-5. **`DAST-Scan` (`dast_scan.yml`)** — also on the self-hosted runner: polls `http://localhost:5000/healthz` until the new container reports healthy, then runs an OWASP ZAP baseline scan against it, right there on the box.
+5. **`DAST-Scan` (`dast_scan.yml`)** — also on the self-hosted runner: polls `http://localhost:5000/healthz` for up to 60s, **failing the job** if the app never comes up (that's a deployment problem, not a scan finding). Once healthy, it runs an OWASP ZAP baseline scan against the container right there on the box. The scan itself is **report-only** — a ZAP finding never fails the pipeline — and the HTML/JSON report is copied back from EC2 and uploaded as a downloadable artifact on the workflow run.
 
 ### 7.2 Manual path — standing it up yourself with Docker Compose
 
@@ -426,14 +428,18 @@ docker image prune -af --filter "until=48h"   # reclaim space from old/unused im
 
 Each stage below is its own reusable workflow (`workflow_call`), chained together by `devsecops-pipeline.yml` with `needs:` so every stage is a hard gate — a failure stops the pipeline before anything insecure moves forward.
 
-| Order | Stage | Tool | Shift | Significance |
-|---|---|---|---|---|
-| 1 | **Secret Scanning** | Gitleaks | Shift Left | Scans the full git history for committed secrets (API keys, tokens, credentials). Runs **first** — there's no point scanning code or building an image if a leaked credential is already sitting in the repo; this catches it before anything else even runs. |
-| 2 | **Trivy Filesystem Scan** | Trivy (`scan-type: fs`) | Shift Left | Scans the repository/dependency manifests for known CVEs *before* a build is attempted. Fails on fixable CRITICAL/HIGH findings. Cheap, early check that avoids wasting build time on code with known-vulnerable dependencies. |
-| 3 | **Lint + Test** | Ruff + pytest, matrix across Python 3.12/3.13/3.14 | Shift Left | Enforces code style/correctness (Ruff = PEP 8 and common bug patterns) and functional correctness (pytest exercises the actual Flask routes). The version matrix guards against code that accidentally depends on one interpreter's quirks. |
-| 4 | **SonarCloud Scan** | SonarQube/SonarCloud scanner | Shift Left | Deeper static analysis than a linter: bugs, code smells, maintainability issues, and security hotspots across the whole codebase, tracked over time on SonarCloud's dashboard. |
-| 5 | **Docker Build + Trivy Image Scan + Push** | Buildx + Trivy (`scan-type: image`) | Shift Left | Builds the real artifact, then scans the **built image** itself — this catches vulnerabilities introduced by the base OS image or installed packages, which a source-only scan (stage 2) can't see. The image is only pushed to Docker Hub *after* it passes — the registry never holds a scanned-and-failed image. |
-| 6 | **Deploy to EC2** | `appleboy/ssh-action` | — | Pulls the now-scanned, now-published image onto the EC2 host and swaps it in for the running container. This is the only stage that touches the production host. |
-| 7 | **DAST Scan** | OWASP ZAP baseline | **Shift Right** | Everything before this is static (source or image). This stage attacks the **actually running** application like an outside client would — missing security headers, reflected issues, server misconfigurations — things that only show up once the app is live and serving HTTP. It runs last on purpose: it needs a live target, which is what makes it a **shift-right** check rather than a shift-left one. |
+| Order | Stage | Workflow File | Runner | Tool | Shift | Significance |
+|---|---|---|---|---|---|---|
+| 1 | **Secret Scanning** | `secret_scan.yml` | GitHub-hosted (`ubuntu-latest`) | Gitleaks | Shift Left | Scans the full git history for committed secrets (API keys, tokens, credentials). Runs **first** — there's no point scanning code or building an image if a leaked credential is already sitting in the repo; this catches it before anything else even runs. |
+| 2 | **Trivy Filesystem Scan** | `trivy_fs_scan.yml` | GitHub-hosted (`ubuntu-latest`) | Trivy (`scan-type: fs`) | Shift Left | Scans the repository/dependency manifests for known CVEs *before* a build is attempted. Fails on fixable CRITICAL/HIGH findings. Cheap, early check that avoids wasting build time on code with known-vulnerable dependencies. |
+| 3 | **Lint + Test** | `lint_test.yml` | GitHub-hosted (`ubuntu-latest`) | Ruff + pytest, matrix across Python 3.12/3.13/3.14 | Shift Left | Enforces code style/correctness (Ruff = PEP 8 and common bug patterns) and functional correctness (pytest exercises the actual Flask routes). The version matrix guards against code that accidentally depends on one interpreter's quirks. |
+| 4 | **SonarCloud Scan** | `sonar_scan.yml` | GitHub-hosted (`ubuntu-latest`) | SonarQube/SonarCloud scanner | Shift Left | Deeper static analysis than a linter: bugs, code smells, maintainability issues, and security hotspots across the whole codebase, tracked over time on SonarCloud's dashboard. |
+| 5 | **Docker Build + Trivy Image Scan + Push** | `docker.yml` | GitHub-hosted (`ubuntu-latest`) | Buildx + Trivy (`scan-type: image`) | Shift Left | Builds the real artifact, then scans the **built image** itself — this catches vulnerabilities introduced by the base OS image or installed packages, which a source-only scan (stage 2) can't see. The image is only pushed to Docker Hub *after* it passes — the registry never holds a scanned-and-failed image. |
+| 6 | **Deploy to EC2** | `cd.yml` | **Self-hosted** (runner registered on the EC2 box) | `appleboy/ssh-action` | — | Pulls the now-scanned, now-published image onto the EC2 host and swaps it in for the running container. This is the only stage that touches the production host. |
+| 7 | **DAST Scan** | `dast_scan.yml` | **Self-hosted** (runner registered on the EC2 box) | OWASP ZAP baseline | **Shift Right** | Everything before this is static (source or image). This stage attacks the **actually running** application like an outside client would — missing security headers, reflected issues, server misconfigurations — things that only show up once the app is live and serving HTTP. It runs last on purpose: it needs a live target, which is what makes it a **shift-right** check rather than a shift-left one. Findings are report-only (uploaded as a downloadable artifact, never fail the build) — only the app failing its own health check fails this stage. |
+
+**What "Runner" means:** a runner is the actual machine that executes a workflow's steps.
+- **GitHub-hosted (`ubuntu-latest`)** — a fresh, ephemeral VM that GitHub spins up, runs the job on, and destroys afterward. No persistent state, no network access to your EC2 box; fine for stages that only need the repo checked out (scanning, linting, building, pushing to Docker Hub).
+- **Self-hosted** — a long-lived runner process *you* register and keep running, here installed directly **on the EC2 instance** (see §1.1's diagram). `Deploy to EC2` and `DAST Scan` both require this: `cd.yml` needs to reach the box to deploy, and `dast_scan.yml` needs to hit `localhost:5000` from inside it — neither is reachable from a GitHub-hosted VM. It's also why those two jobs never start until a runner is actually registered and online on that instance (see §2 Prerequisites).
 
 The overall shape is classic **shift-left + shift-right** DevSecOps: catch what you can before a build exists (secrets, known CVEs, code quality) — shift-left — catch what only exists once a build exists (image CVEs), then verify what only shows up once the thing is actually running (DAST) — shift-right — instead of relying on any single check.

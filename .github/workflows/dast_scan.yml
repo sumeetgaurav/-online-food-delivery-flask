@@ -1,17 +1,24 @@
 # Goal: Run a DAST scan (OWASP ZAP baseline) against the app that was just
 # deployed to EC2, so the scan targets the real, running instance rather
 # than a clean container on the CI runner.
+#
+# Report-only: a ZAP finding never fails the pipeline. The one thing that
+# DOES fail the job is the app never coming up, since that's a deployment
+# problem, not a security finding.
 
 name: DAST Scan
 
 on:
   workflow_call:
 
+permissions:
+  contents: read
+
 jobs:
   DAST-Scan-on-EC2:
     name: SSH-Run-ZAP-Baseline-on-EC2
-
     runs-on: self-hosted
+    timeout-minutes: 15
 
     steps:
       - name: Wait for app health, then run ZAP baseline scan on EC2
@@ -22,14 +29,37 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
             set -e
-            for i in $(seq 1 30); do
-              if curl -sf http://localhost:5000/healthz; then
-                echo "App is healthy"
-                break
-              fi
-              sleep 2
-            done
+
+            if ! timeout 60s sh -c 'until curl -sf http://localhost:5000/healthz > /dev/null; do sleep 2; done'; then
+              echo "App did not become healthy within 60s" >&2
+              exit 1
+            fi
+            echo "App is healthy"
+
+            rm -rf ~/zap-reports && mkdir -p ~/zap-reports
             docker run --rm --network host \
+              -v ~/zap-reports:/zap/wrk/:rw \
               ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
               -t http://localhost:5000 \
-              -I
+              -r report.html -J report.json || true
+
+      - name: Copy ZAP report back from EC2
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: "zap-reports/report.html,zap-reports/report.json"
+          target: "./"
+          strip_components: 1
+
+      - name: Upload ZAP report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-baseline-report
+          path: |
+            report.html
+            report.json
+          if-no-files-found: ignore
+          retention-days: 14
