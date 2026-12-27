@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ restaurant.name }} &mdash; SG{% endblock %}
+{% block body_attrs %} data-page="restaurant"{% endblock %}
 {% block content %}
 <section class="restaurant-header" style="--accent: {{ restaurant.color }}; background-image: url('{{ url_for('static', filename='img/' ~ restaurant.image) }}')">
   <div class="restaurant-header-inner">
@@ -47,6 +48,3 @@
 </div>
 {% endblock %}
 
-{% block scripts %}
-<script>document.body.dataset.page = "restaurant";</script>
-{% endblock %}

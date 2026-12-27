@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Your Cart &mdash; SG{% endblock %}
+{% block body_attrs %} data-page="cart"{% endblock %}
 {% block content %}
 <div class="page-band">
 <div class="page-band-inner cart-page">
@@ -46,6 +47,3 @@
 </div>
 {% endblock %}
 
-{% block scripts %}
-<script>document.body.dataset.page = "cart";</script>
-{% endblock %}

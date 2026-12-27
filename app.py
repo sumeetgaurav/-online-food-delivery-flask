@@ -1,8 +1,11 @@
+import base64
+import hashlib
 import logging
 import os
 import re
 import uuid
 from datetime import datetime
+from functools import lru_cache
 
 from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
@@ -27,9 +30,59 @@ if not _secret_key:
     )
 app.secret_key = _secret_key
 
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE", "0") == "1",
+)
+
 USER_DISPLAY_NAME = os.environ.get("USER_DISPLAY_NAME", "Sumeet Gaurav")
 
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; "
+    "script-src 'self'; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    "font-src 'self' https://fonts.gstatic.com; "
+    "img-src 'self' data:; "
+    "connect-src 'self'; "
+    "object-src 'none'; "
+    "base-uri 'self'; "
+    "form-action 'self'; "
+    "frame-ancestors 'none'"
+)
+
+
+@app.after_request
+def set_security_headers(response):
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = (
+        "geolocation=(), microphone=(), camera=(), payment=(), usb=()"
+    )
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    response.headers["Cross-Origin-Embedder-Policy"] = "credentialless"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    response.headers.setdefault("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+
+    if request.endpoint != "static":
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+
+    return response
+
 ITEMS_BY_ID = all_items_by_id()
+
+
+@lru_cache(maxsize=None)
+def sri_hash(static_relpath):
+    file_path = os.path.join(app.static_folder, static_relpath)
+    with open(file_path, "rb") as f:
+        digest = hashlib.sha384(f.read()).digest()
+    return "sha384-" + base64.b64encode(digest).decode("ascii")
+
+
+app.jinja_env.globals["sri_hash"] = sri_hash
 
 
 def get_cart():

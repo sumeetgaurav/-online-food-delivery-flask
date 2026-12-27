@@ -4,22 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}SG{% endblock %}</title>
-  <script>
-    (function () {
-      try {
-        var stored = localStorage.getItem("theme");
-        var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-        document.documentElement.setAttribute("data-theme", theme);
-      } catch (e) {}
-    })();
-  </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/theme-init.js') }}" integrity="{{ sri_hash('js/theme-init.js') }}" crossorigin="anonymous"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" integrity="{{ sri_hash('css/style.css') }}" crossorigin="anonymous">
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo.svg') }}">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/logo.svg') }}">
 </head>
-<body>
+<body{% block body_attrs %}{% endblock %}>
   <div class="snowfall" aria-hidden="true">
     {% for i in range(25) %}
     {% set is_santa = (i % 7 == 0) %}
@@ -110,7 +103,7 @@
     </div>
   </footer>
 
-  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}" integrity="{{ sri_hash('js/main.js') }}" crossorigin="anonymous"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
