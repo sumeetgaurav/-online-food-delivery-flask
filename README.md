@@ -1,4 +1,4 @@
-# SG — Zaika 🍛
+# SG 🍛
 
 A Zomato/Swiggy-style food ordering UI built as a **single Python (Flask) app** —
 no separate frontend/backend services, no database. Menu data is static, the
