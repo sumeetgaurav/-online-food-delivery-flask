@@ -3,13 +3,13 @@ services:
     build: .
     image: sg:latest
     ports:
-      - "${APP_PORT:-5000}:5000"
+      - "${APP_PORT:-5000}:${PORT:-5000}"
     environment:
       - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in a .env file before running (see .env.example)}
-      - PORT=5000
+      - PORT=${PORT:-5000}
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/healthz')"]
+      test: ["CMD-SHELL", "python -c \"import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('PORT', '5000') + '/healthz')\""]
       interval: 30s
       timeout: 3s
       retries: 3

@@ -24,6 +24,40 @@
   --shadow-hover: 0 10px 24px rgba(0, 0, 0, 0.55);
 }
 
+.snowfall {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 9999;
+}
+
+.snowflake {
+  position: absolute;
+  top: -10%;
+  left: var(--x);
+  font-size: var(--size);
+  color: #6fc3f7;
+  opacity: 0.9;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.35), 0 0 1px rgba(0, 0, 0, 0.5);
+  animation: snowfall-fall var(--duration) linear var(--delay) infinite;
+}
+
+@keyframes snowfall-fall {
+  0% {
+    transform: translateY(-10vh) translateX(0) rotate(0deg);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(110vh) translateX(calc(var(--drift) * 40px)) rotate(360deg);
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowfall { display: none; }
+}
+
 * { box-sizing: border-box; }
 
 html, body { width: 100%; overflow-x: hidden; }
