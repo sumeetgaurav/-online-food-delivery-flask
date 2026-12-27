@@ -17,7 +17,7 @@ jobs:
 
     steps:
       - name: Deploy container on EC2
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17 # v1.2.0
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USERNAME }}
@@ -33,5 +33,6 @@ jobs:
               --restart unless-stopped \
               -p 5000:5000 \
               -e SECRET_KEY="${{ secrets.APP_SECRET_KEY }}" \
+              -e FLASK_HOST=0.0.0.0 \
               ${{ env.IMAGE }}
             docker image prune -af --filter "until=48h"

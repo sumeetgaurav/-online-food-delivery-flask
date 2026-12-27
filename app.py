@@ -41,8 +41,8 @@ USER_DISPLAY_NAME = os.environ.get("USER_DISPLAY_NAME", "Sumeet Gaurav")
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; "
     "script-src 'self'; "
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-    "font-src 'self' https://fonts.gstatic.com; "
+    "style-src 'self'; "
+    "font-src 'self'; "
     "img-src 'self' data:; "
     "connect-src 'self'; "
     "object-src 'none'; "
@@ -68,6 +68,7 @@ def set_security_headers(response):
     if request.endpoint != "static":
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
         response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
 
     return response
 
@@ -124,9 +125,13 @@ def inject_globals():
     }
 
 
+SEARCH_QUERY_RE = re.compile(r"[^a-z0-9 ]+")
+
+
 @app.route("/")
 def index():
-    query = request.args.get("q", "").strip().lower()
+    raw_query = request.args.get("q", "")[:50].strip().lower()
+    query = SEARCH_QUERY_RE.sub("", raw_query)
     restaurants = RESTAURANTS
     if query:
         restaurants = [
@@ -270,4 +275,5 @@ def healthz():
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))
-    app.run(host="0.0.0.0", port=port, debug=os.environ.get("FLASK_DEBUG", "0") == "1")
+    host = os.environ.get("FLASK_HOST", "127.0.0.1")
+    app.run(host=host, port=port, debug=os.environ.get("FLASK_DEBUG", "0") == "1")

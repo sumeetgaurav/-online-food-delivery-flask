@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Order Confirmed &mdash; SG{% endblock %}
 {% block content %}
-<section class="success-hero" style="background-image: url('{{ url_for('static', filename='img/hero-burger.jpg') }}')">
+<section class="success-hero" data-bg="{{ url_for('static', filename='img/hero-burger.jpg') }}">
   <div class="success-hero-inner">
     <div class="success-badge">
       <svg viewBox="0 0 52 52" class="checkmark">

@@ -1,4 +1,27 @@
 document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll(".snowflake[data-x]").forEach((el) => {
+    el.style.setProperty("--x", `${el.dataset.x}%`);
+    el.style.setProperty("--delay", `${el.dataset.delay}s`);
+    el.style.setProperty("--duration", `${el.dataset.duration}s`);
+    el.style.setProperty("--size", `${el.dataset.size}px`);
+    el.style.setProperty("--drift", el.dataset.drift);
+  });
+
+  document.querySelectorAll(".raindrop[data-x]").forEach((el) => {
+    el.style.setProperty("--x", `${el.dataset.x}%`);
+    el.style.setProperty("--delay", `${el.dataset.delay}s`);
+    el.style.setProperty("--duration", `${el.dataset.duration}s`);
+    el.style.setProperty("--length", `${el.dataset.length}px`);
+  });
+
+  document.querySelectorAll("[data-accent]").forEach((el) => {
+    el.style.setProperty("--accent", el.dataset.accent);
+  });
+
+  document.querySelectorAll("[data-bg]").forEach((el) => {
+    el.style.backgroundImage = `url('${el.dataset.bg}')`;
+  });
+
   const root = document.documentElement;
   const toggle = document.getElementById("theme-toggle");
   if (toggle) {

@@ -2,7 +2,7 @@
 {% block title %}{{ restaurant.name }} &mdash; SG{% endblock %}
 {% block body_attrs %} data-page="restaurant"{% endblock %}
 {% block content %}
-<section class="restaurant-header" style="--accent: {{ restaurant.color }}; background-image: url('{{ url_for('static', filename='img/' ~ restaurant.image) }}')">
+<section class="restaurant-header" data-accent="{{ restaurant.color }}" data-bg="{{ url_for('static', filename='img/' ~ restaurant.image) }}">
   <div class="restaurant-header-inner">
     <div class="restaurant-header-emoji">{{ restaurant.emoji }}</div>
     <div>

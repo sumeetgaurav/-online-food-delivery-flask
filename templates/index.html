@@ -12,7 +12,7 @@
 </div>
 {% endblock %}
 {% block content %}
-<section class="hero" style="background-image: url('{{ url_for('static', filename='img/hero-burger.jpg') }}')">
+<section class="hero" data-bg="{{ url_for('static', filename='img/hero-burger.jpg') }}">
   <video class="hero-video active" autoplay muted loop playsinline preload="auto" poster="{{ url_for('static', filename='img/hero-burger.jpg') }}">
     <source src="{{ url_for('static', filename='video/pizza.mp4') }}" type="video/mp4">
   </video>
@@ -106,7 +106,7 @@
     {% if restaurants %}
     <div class="restaurant-grid">
       {% for r in restaurants %}
-      <a class="restaurant-card" href="{{ url_for('restaurant_detail', restaurant_id=r.id) }}" style="--accent: {{ r.color }}">
+      <a class="restaurant-card" href="{{ url_for('restaurant_detail', restaurant_id=r.id) }}" data-accent="{{ r.color }}">
         <div class="restaurant-card-media">
           <img src="{{ url_for('static', filename='img/' ~ r.image) }}" alt="{{ r.name }}" loading="lazy">
           <span class="media-badge rating-badge">⭐ {{ r.rating }}</span>
