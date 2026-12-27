@@ -237,7 +237,6 @@ Each layer, and what it's doing:
 | `gitleaks/gitleaks-action` | `secret_scan.yml` | Secret scanning. |
 | `SonarSource/sonarqube-scan-action` | `sonar_scan.yml` | SonarCloud SAST scan. |
 | `appleboy/ssh-action` | `cd.yml`, `dast_scan.yml` | SSH into the EC2 host and run deploy/scan scripts. |
-| `appleboy/scp-action` | `dast_scan.yml` | Copies the ZAP report files back from EC2 onto the runner. |
 | `actions/upload-artifact` | `dast_scan.yml` | Attaches the ZAP report to the workflow run as a downloadable artifact. |
 | `ghcr.io/zaproxy/zaproxy` (container, not an Action) | `dast_scan.yml` | Runs the OWASP ZAP baseline scan itself. |
 
