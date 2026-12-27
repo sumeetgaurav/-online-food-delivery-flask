@@ -30,6 +30,6 @@ jobs:
               sleep 2
             done
             docker run --rm --network host \
-              owasp/zap2docker-stable zap-baseline.py \
+              ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
               -t http://localhost:5000 \
               -I
