@@ -44,14 +44,20 @@ jobs:
               -r report.html -J report.json || true
 
       - name: Copy ZAP report back from EC2
-        uses: appleboy/scp-action@v1.0.0
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USERNAME }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          source: "zap-reports/report.html,zap-reports/report.json"
-          target: "./"
-          strip_components: 1
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USERNAME: ${{ secrets.EC2_USERNAME }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          set -e
+          key_file=$(mktemp)
+          printf '%s\n' "$EC2_SSH_KEY" > "$key_file"
+          chmod 600 "$key_file"
+          scp -i "$key_file" -o StrictHostKeyChecking=no \
+            "$EC2_USERNAME@$EC2_HOST:~/zap-reports/report.html" \
+            "$EC2_USERNAME@$EC2_HOST:~/zap-reports/report.json" \
+            ./
+          rm -f "$key_file"
 
       - name: Upload ZAP report
         if: always()
